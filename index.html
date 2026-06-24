@@ -1,0 +1,695 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happy Birthday! 🎈</title>
+    <style>
+        /* Base Styling */
+        * {
+            box-sizing: border-box;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            background: linear-gradient(135deg, #ffe5ec, #ffc2d1, #e8dbfc);
+            background-size: 400% 400%;
+            animation: gradientBG 15s ease infinite;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow-x: hidden;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        /* Smooth Cross-Fade Dark Background Overlay */
+        body::after {
+            content: '';
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(135deg, #0f0c1b, #1a0f23, #111118);
+            z-index: 0;
+            opacity: 0;
+            transition: opacity 1s cubic-bezier(0.25, 1, 0.5, 1);
+            pointer-events: none;
+        }
+
+        /* Triggered via JS on Scroll */
+        body.scrolled-dark::after {
+            opacity: 1;
+        }
+
+        /* Locks interface interaction until invitation is opened */
+        body.lock-scroll {
+            overflow: hidden;
+            height: 100vh;
+        }
+
+        @keyframes gradientBG {
+            0% { background-position: 0% 50%; }
+            50% { background-position: 100% 50%; }
+            100% { background-position: 0% 50%; }
+        }
+
+        /* --- STAGE 1: ENTRY CARD --- */
+        .card-container {
+            width: 340px;
+            height: 460px;
+            cursor: pointer;
+            position: relative;
+            -webkit-transform-style: preserve-3d;
+            transform-style: preserve-3d;
+            transition: transform 0.8s cubic-bezier(0.175, 0.885, 0.32, 1.275), opacity 0.5s ease;
+            box-shadow: 0 20px 40px rgba(0, 0, 0, 0.15);
+            border-radius: 20px;
+            z-index: 100;
+        }
+
+        .card-front {
+            position: absolute;
+            width: 100%;
+            height: 100%;
+            -webkit-backface-visibility: hidden;
+            backface-visibility: hidden;
+            border-radius: 20px;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            padding: 30px;
+            text-align: center;
+            border: 8px solid #ffffff;
+            background: linear-gradient(135deg, #ff758c, #ff7eb3);
+            color: white;
+        }
+
+        .gift-box {
+            font-size: 80px;
+            animation: bounce 2s infinite;
+            margin-bottom: 20px;
+        }
+
+        .card-container h1 {
+            font-size: 2.2rem;
+            margin-bottom: 10px;
+            text-shadow: 2px 2px 4px rgba(0,0,0,0.2);
+        }
+
+        .card-container p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            margin-top: 15px;
+            background: rgba(255, 255, 255, 0.2);
+            padding: 8px 20px;
+            border-radius: 20px;
+        }
+
+        .card-container.hidden {
+            opacity: 0;
+            pointer-events: none;
+            transform: scale(0.5) rotateY(90deg);
+        }
+
+        /* --- STAGE 2: HIGH-PERFORMANCE WINDOW WRAPPER --- */
+        .gallery-stage {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            min-height: 100vh;
+            display: none;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            z-index: 5;
+            pointer-events: none;
+            padding-bottom: 8vh;
+        }
+
+        .gallery-stage.active {
+            display: flex;
+        }
+
+        .gallery-stage.settled {
+            pointer-events: auto;
+        }
+
+        /* Sticky zone keeps photos locked perfectly near the top area while page scrolls */
+        .photo-zone {
+            position: -webkit-sticky;
+            position: sticky;
+            top: 0;
+            height: 45vh;
+            width: 100%;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            -webkit-transform-style: preserve-3d;
+            transform-style: preserve-3d;
+            z-index: 2;
+            flex-shrink: 0;
+        }
+
+        .cylinder-wrapper {
+            position: relative;
+            width: 170px;
+            height: 240px;
+            -webkit-transform-style: preserve-3d;
+            transform-style: preserve-3d;
+            transition: transform 1s ease-in-out;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            will-change: transform;
+        }
+
+        .cylinder-wrapper.spinning {
+            -webkit-animation: spinCylinder 4s cubic-bezier(0.2, 0.85, 0.4, 1) forwards;
+            animation: spinCylinder 4s cubic-bezier(0.2, 0.85, 0.4, 1) forwards;
+        }
+
+        @keyframes spinCylinder {
+            0% { transform: translate3d(0,0,0) rotateY(0deg); }
+            100% { transform: translate3d(0,0,0) rotateY(1440deg); }
+        }
+        @-webkit-keyframes spinCylinder {
+            0% { -webkit-transform: translate3d(0,0,0) rotateY(0deg); }
+            100% { -webkit-transform: translate3d(0,0,0) rotateY(1440deg); }
+        }
+
+        /* Image Footprint */
+        .photo {
+            position: absolute;
+            width: 170px;
+            height: 240px;
+            border-radius: 14px;
+            border: 6px solid white;
+            box-shadow: 0 10px 25px rgba(0,0,0,0.15);
+            object-fit: cover;
+            -webkit-backface-visibility: visible;
+            backface-visibility: visible;
+            transition: transform 1.5s cubic-bezier(0.25, 1, 0.5, 1), 
+                        width 1.5s ease, height 1.5s ease, opacity 0.5s ease;
+            opacity: 0;
+            will-change: transform, opacity;
+        }
+
+        .gallery-stage.active .photo {
+            opacity: 1;
+        }
+
+        /* Cylinder Spinning Coordinates */
+        .cylinder-wrapper.spinning .photo-1 { transform: rotateY(0deg) translateZ(280px); -webkit-transform: rotateY(0deg) translateZ(280px); }
+        .cylinder-wrapper.spinning .photo-2 { transform: rotateY(72deg) translateZ(280px); -webkit-transform: rotateY(72deg) translateZ(280px); }
+        .cylinder-wrapper.spinning .photo-3 { transform: rotateY(144deg) translateZ(280px); -webkit-transform: rotateY(144deg) translateZ(280px); }
+        .cylinder-wrapper.spinning .photo-4 { transform: rotateY(216deg) translateZ(280px); -webkit-transform: rotateY(216deg) translateZ(280px); }
+        .cylinder-wrapper.spinning .photo-5 { transform: rotateY(288deg) translateZ(280px); -webkit-transform: rotateY(288deg) translateZ(280px); }
+
+        /* --- STAGE 3: DESKTOP COLLAGE PATTERN --- */
+        .gallery-stage.settled .cylinder-wrapper {
+            transform: translate3d(0,0,0);
+        }
+
+        .gallery-stage.settled .photo-1 {
+            -webkit-transform: rotateY(0deg) translateZ(0px) translate3d(-18vw, -8vh, 0px) rotate(-6deg);
+            transform: rotateY(0deg) translateZ(0px) translate3d(-18vw, -8vh, 0px) rotate(-6deg);
+            z-index: 3;
+        }
+        .gallery-stage.settled .photo-2 {
+            -webkit-transform: rotateY(0deg) translateZ(0px) translate3d(18vw, -8vh, 0px) rotate(6deg);
+            transform: rotateY(0deg) translateZ(0px) translate3d(18vw, -8vh, 0px) rotate(6deg);
+            z-index: 3;
+        }
+        .gallery-stage.settled .photo-3 {
+            -webkit-transform: rotateY(0deg) translateZ(0px) translate3d(-18vw, 10vh, 0px) rotate(5deg);
+            transform: rotateY(0deg) translateZ(0px) translate3d(-18vw, 10vh, 0px) rotate(5deg);
+            z-index: 3;
+        }
+        .gallery-stage.settled .photo-4 {
+            -webkit-transform: rotateY(0deg) translateZ(0px) translate3d(18vw, 10vh, 0px) rotate(-5deg);
+            transform: rotateY(0deg) translateZ(0px) translate3d(18vw, 10vh, 0px) rotate(-5deg);
+            z-index: 3;
+        }
+        .gallery-stage.settled .photo-5 {
+            -webkit-transform: rotateY(0deg) translateZ(0px) translate3d(0, -2vh, 0px) scale(1.35);
+            transform: rotateY(0deg) translateZ(0px) translate3d(0, -2vh, 0px) scale(1.35);
+            box-shadow: 0 15px 35px rgba(255, 117, 140, 0.4);
+            z-index: 4;
+        }
+
+        /* --- STAGE 4: MAIN SCROLLING TEXT CONTAINER --- */
+        .text-container {
+            position: relative;
+            z-index: 10;
+            width: 90%;
+            max-width: 540px;
+            height: auto;
+            
+            /* Enhanced Transparency Glassmorphism settings */
+            background: rgba(255, 255, 255, 0.25);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            
+            border-radius: 28px;
+            padding: 40px 30px;
+            box-shadow: 0 -15px 35px rgba(0,0,0,0.05), 0 15px 35px rgba(0,0,0,0.15);
+            border: 2px solid rgba(255, 255, 255, 0.35);
+            text-align: center;
+            
+            margin-top: 46vh; 
+            
+            opacity: 0;
+            transform: translateY(80px);
+            transition: opacity 1.2s cubic-bezier(0.165, 0.84, 0.44, 1), transform 1.2s cubic-bezier(0.165, 0.84, 0.44, 1);
+        }
+
+        .gallery-stage.settled .text-container {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        /* --- STAGE 5: VISUAL SCROLL INDICATOR --- */
+        .scroll-hint {
+            position: absolute;
+            top: 85vh; 
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            gap: 4px;
+            color: #d63350;
+            font-weight: 700;
+            font-size: 0.9rem;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            opacity: 0;
+            z-index: 20;
+            pointer-events: none;
+            transition: opacity 0.8s ease;
+            text-shadow: 0 1px 4px rgba(255,255,255,0.8);
+        }
+
+        .gallery-stage.settled .scroll-hint {
+            opacity: 0.85;
+            animation: hintBounce 2s infinite ease-in-out;
+        }
+
+        @keyframes hintBounce {
+            0%, 20%, 50%, 80%, 100% { transform: translate(-50%, 0); }
+            40% { transform: translate(-50%, -10px); }
+            60% { transform: translate(-50%, -4px); }
+        }
+
+        /* Content Layout Design */
+        .wish-header {
+            margin-bottom: 28px;
+        }
+
+        .text-container h2 {
+            color: #d63350;
+            font-size: 2.1rem;
+            letter-spacing: -0.5px;
+            text-shadow: 1px 2px 4px rgba(255, 255, 255, 0.5);
+            margin-bottom: 6px;
+        }
+
+        .wish-subtitle {
+            font-size: 1rem;
+            color: #444;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .message-body {
+            display: flex;
+            flex-direction: column;
+            gap: 22px;
+            text-align: left;
+        }
+
+        .message-card {
+            background: rgba(255, 255, 255, 0.3);
+            padding: 20px;
+            border-radius: 18px;
+            border: 1px solid rgba(255, 255, 255, 0.25);
+            box-shadow: 0 4px 15px rgba(0,0,0,0.02);
+            display: flex;
+            gap: 15px;
+            align-items: flex-start;
+        }
+
+        .card-icon {
+            font-size: 1.6rem;
+            line-height: 1;
+            background: rgba(255, 255, 255, 0.9);
+            padding: 8px;
+            border-radius: 12px;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.05);
+        }
+
+        .card-text p {
+            font-size: 1.02rem;
+            color: #111;
+            font-weight: 500;
+            line-height: 1.6;
+        }
+
+        .card-text strong {
+            color: #d63350;
+            font-weight: 700;
+        }
+
+        /* --- ARTISTIC QUOTE TEXT BOX (image_b2b33c.png Style) --- */
+        .special-quote-box {
+            background: rgba(17, 16, 24, 0.88);
+            border: 1px solid #d4af37;
+            border-radius: 16px;
+            padding: 25px 22px;
+            margin: 15px 0 5px 0;
+            box-shadow: 0 10px 25px rgba(0, 0, 0, 0.4);
+            text-align: center;
+        }
+
+        .special-quote-box p {
+            font-family: 'Georgia', 'Times New Roman', serif;
+            font-style: italic;
+            font-size: 1.12rem;
+            line-height: 1.7;
+            color: #e5a93b;
+            text-shadow: 0 1px 2px rgba(0, 0, 0, 0.6);
+            letter-spacing: 0.3px;
+        }
+
+        .contact-section {
+            margin-top: 35px;
+            padding-top: 25px;
+            border-top: 1px dashed rgba(255, 117, 140, 0.6);
+        }
+
+        .contact-section h3 {
+            font-size: 1.1rem;
+            color: #d63350;
+            margin-bottom: 16px;
+            letter-spacing: 0.5px;
+        }
+
+        .contact-links {
+            display: flex;
+            justify-content: center;
+            gap: 14px;
+            flex-wrap: wrap;
+        }
+
+        .contact-links a {
+            color: #111;
+            text-decoration: none;
+            font-size: 0.95rem;
+            font-weight: 600;
+            background: rgba(255, 255, 255, 0.85);
+            padding: 10px 20px;
+            border-radius: 25px;
+            border: 1px solid rgba(255, 255, 255, 0.6);
+            box-shadow: 0 4px 10px rgba(0,0,0,0.04);
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            transition: all 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+        }
+
+        /* --- BRANDED INSTAGRAM ACTIONS HUB --- */
+        .contact-links a.instagram-btn:hover {
+            color: #d62976;
+            background: rgba(255, 255, 255, 0.95);
+            border-color: #d62976;
+            box-shadow: 0 0 14px rgba(214, 41, 118, 0.6), 0 4px 10px rgba(0, 0, 0, 0.05);
+            transform: translateY(-3px);
+        }
+
+        .contact-links a.instagram-btn:active {
+            color: white;
+            background: linear-gradient(45deg, #f09433, #e6683c, #dc2743, #cc2366, #bc1888);
+            border-color: transparent;
+            box-shadow: 0 0 18px rgba(214, 41, 118, 0.8);
+            transform: translateY(-1px);
+        }
+
+        /* --- EXPLICIT WHATSAPP ACTIONS HUB --- */
+        .contact-links a.whatsapp-btn:hover {
+            color: #128c7e;
+            background: rgba(255, 255, 255, 0.95);
+            border-color: #25d366;
+            box-shadow: 0 0 14px rgba(37, 211, 102, 0.75), 0 4px 10px rgba(0, 0, 0, 0.05);
+            transform: translateY(-3px);
+        }
+
+        .contact-links a.whatsapp-btn:active {
+            color: white;
+            background: linear-gradient(135deg, #25d366, #128c7e);
+            border-color: transparent;
+            box-shadow: 0 0 18px rgba(37, 211, 102, 0.9);
+            transform: translateY(-1px);
+        }
+
+        /* --- MOBILE CALIBRATION HUB --- */
+        @media (max-width: 600px) {
+            .photo-zone {
+                height: 42vh;
+            }
+
+            .cylinder-wrapper.spinning .photo-1 { transform: rotateY(0deg) translateZ(120px); -webkit-transform: rotateY(0deg) translateZ(120px); }
+            .cylinder-wrapper.spinning .photo-2 { transform: rotateY(72deg) translateZ(120px); -webkit-transform: rotateY(72deg) translateZ(120px); }
+            .cylinder-wrapper.spinning .photo-3 { transform: rotateY(144deg) translateZ(120px); -webkit-transform: rotateY(144deg) translateZ(120px); }
+            .cylinder-wrapper.spinning .photo-4 { transform: rotateY(216deg) translateZ(120px); -webkit-transform: rotateY(216deg) translateZ(120px); }
+            .cylinder-wrapper.spinning .photo-5 { transform: rotateY(288deg) translateZ(120px); -webkit-transform: rotateY(288deg) translateZ(120px); }
+
+            .gallery-stage.settled .photo {
+                width: 110px !important; 
+                height: 155px !important;
+                border-width: 4px;
+            }
+
+            .gallery-stage.settled .photo-1 { transform: rotateY(0deg) translateZ(0px) translate3d(-24vw, -9vh, 0px) rotate(-6deg) !important; -webkit-transform: rotateY(0deg) translateZ(0px) translate3d(-24vw, -9vh, 0px) rotate(-6deg) !important; z-index: 3;}
+            .gallery-stage.settled .photo-2 { transform: rotateY(0deg) translateZ(0px) translate3d(24vw, -9vh, 0px) rotate(6deg) !important; -webkit-transform: rotateY(0deg) translateZ(0px) translate3d(24vw, -9vh, 0px) rotate(6deg) !important; z-index: 3;}
+            .gallery-stage.settled .photo-3 { transform: rotateY(0deg) translateZ(0px) translate3d(-24vw, 9vh, 0px) rotate(5deg) !important; -webkit-transform: rotateY(0deg) translateZ(0px) translate3d(-24vw, 9vh, 0px) rotate(5deg) !important; z-index: 3;}
+            .gallery-stage.settled .photo-4 { transform: rotateY(0deg) translateZ(0px) translate3d(24vw, 9vh, 0px) rotate(-5deg) !important; -webkit-transform: rotateY(0deg) translateZ(0px) translate3d(24vw, 9vh, 0px) rotate(-5deg) !important; z-index: 3;}
+            .gallery-stage.settled .photo-5 { transform: rotateY(0deg) translateZ(0px) translate3d(0, -1vh, 0px) scale(1.4) !important; -webkit-transform: rotateY(0deg) translateZ(0px) translate3d(0, -1vh, 0px) scale(1.4) !important; z-index: 4; }
+            
+            .text-container {
+                width: 92%;
+                height: auto;
+                padding: 30px 18px;
+                margin-top: 42vh; 
+            }
+            .text-container h2 { font-size: 1.7rem; }
+            .message-card { padding: 15px; gap: 12px; }
+            .card-icon { font-size: 1.4rem; padding: 6px; }
+            .card-text p { font-size: 0.95rem; }
+            .special-quote-box p { font-size: 1rem; padding: 5px; }
+            
+            .scroll-hint {
+                top: 83vh;
+                font-size: 0.8rem;
+            }
+        }
+
+        /* FIXED BACKGROUND AMBIENT ELEMENTS */
+        .balloon {
+            position: fixed;
+            font-size: 30px;
+            opacity: 0.5;
+            animation: floatUp 7s linear infinite;
+            bottom: -60px;
+            z-index: 1;
+        }
+        
+        .confetti {
+            position: fixed;
+            width: 10px;
+            height: 10px;
+            opacity: 0;
+            border-radius: 50%;
+            z-index: 2;
+        }
+
+        @keyframes bounce {
+            0%, 20%, 50%, 80%, 100% { transform: translateY(0); }
+            40% { transform: translateY(-20px); }
+            60% { transform: translateY(-10px); }
+        }
+        
+        @keyframes floatUp {
+            0% { transform: translateY(0) rotate(0deg); opacity: 0; }
+            10% { opacity: 0.7; }
+            90% { opacity: 0.7; }
+            100% { transform: translateY(-115vh) rotate(360deg); opacity: 0; }
+        }
+        
+        @keyframes confettiFall {
+            0% { transform: translateY(-20px) rotate(0deg); opacity: 1; }
+            100% { transform: translateY(105vh) rotate(720deg); opacity: 0; }
+        }
+    </style>
+</head>
+<body class="lock-scroll">
+
+    <!-- Background Music (Invisible with Auto-Loop) -->
+    <audio id="bgMusic" src="your-music-file.mp3" loop></audio>
+
+    <!-- Ambient Background Elements -->
+    <div class="balloon" style="left: 6%; animation-delay: 0s;">🎈</div>
+    <div class="balloon" style="left: 22%; animation-delay: 2.5s; font-size: 35px;">🍰</div>
+    <div class="balloon" style="left: 45%; animation-delay: 4.5s; font-size: 26px;">✨</div>
+    <div class="balloon" style="left: 74%; animation-delay: 1.2s;">🎈</div>
+    <div class="balloon" style="left: 88%; animation-delay: 3.2s; font-size: 34px;">✨</div>
+
+    <!-- 1. INTRO SCREEN -->
+    <div class="card-container" id="birthdayCard" onclick="startCardTransformation()">
+        <div class="card-front">
+            <div class="gift-box">🎁</div>
+            <h1>A Special Delivery!</h1>
+            <p>Click to open your card ✨</p>
+        </div>
+    </div>
+
+    <!-- 2. HIGH-PERFORMANCE WINDOW WRAPPER -->
+    <div class="gallery-stage" id="galleryStage">
+        
+        <!-- Bouncing Scroll Down Indicator Cues -->
+        <div class="scroll-hint">
+            <span>Scroll Down</span>
+            <span>👇</span>
+        </div>
+
+        <!-- Sticky Photo Layer -->
+        <div class="photo-zone">
+            <div class="cylinder-wrapper spinning" id="cylinderWrapper">
+                <img src="https://picsum.photos/400/600?random=1" alt="Memory 1" class="photo photo-1">
+                <img src="https://picsum.photos/400/600?random=2" alt="Memory 2" class="photo photo-2">
+                <img src="https://picsum.photos/400/600?random=3" alt="Memory 3" class="photo photo-3">
+                <img src="https://picsum.photos/400/600?random=4" alt="Memory 4" class="photo photo-4">
+                <img src="https://picsum.photos/400/600?random=5" alt="Main Photo" class="photo photo-5">
+            </div>
+        </div>
+
+        <!-- 3. REDESIGNED MAIN NATURAL SCROLL TEXT CONTAINER -->
+        <div class="text-container">
+            <div class="wish-header">
+                <h2>Happy Birthday! 🎉</h2>
+                <div class="wish-subtitle">Cheers to Your Day ✨</div>
+            </div>
+            
+            <div class="message-body">
+                <!-- Card 1 -->
+                <div class="message-card">
+                    <div class="card-icon">🚀</div>
+                    <div class="card-text">
+                        <p>Today is all about celebrating <strong>YOU</strong> and the incredible energy you bring into the world. I hope your day kicks off with pure excitement and stays amazing from start to finish!</p>
+                    </div>
+                </div>
+
+                <!-- Card 2 -->
+                <div class="message-card">
+                    <div class="card-icon">📸</div>
+                    <div class="card-text">
+                        <p>Looking back at all our favorite memories, I am so incredibly grateful to have you in my life. You've always been someone who inspires those around them, pushing forward and taking on every challenge with total confidence.</p>
+                    </div>
+                </div>
+
+                <!-- Card 3 -->
+                <div class="message-card">
+                    <div class="card-icon">🎯</div>
+                    <div class="card-text">
+                        <p>May this upcoming year bring you closer to every big milestone you're chasing. Whether it's masterminding new technical projects, leveling up your routines, or finding success in your next steps, I know you're going to <strong>smash every single goal!</strong></p>
+                    </div>
+                </div>
+
+                <!-- NEW EMBEDDED QUOTE TEXT BOX -->
+                <div class="special-quote-box">
+                    <p>
+                        "I loved you from the very first day I saw you. Through every single second and every distant star, you have never left my heart for even a minute, and you never will. And I'm wishing a happy birthday from the bottom of my heart."
+                    </p>
+                </div>
+            </div>
+
+            <!-- Contact section inside container -->
+            <div class="contact-section">
+                <h3>Connect With Us</h3>
+                <div class="contact-links">
+                    <a href="https://instagram.com" target="_blank" class="instagram-btn"><span>📸</span> Instagram</a>
+                    <a href="https://wa.me/1234567890" target="_blank" class="whatsapp-btn"><span>💬</span> WhatsApp</a>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <div id="confetti-wrapper"></div>
+
+    <script>
+        function startCardTransformation() {
+            const card = document.getElementById('birthdayCard');
+            const stage = document.getElementById('galleryStage');
+            const cylinder = document.getElementById('cylinderWrapper');
+            const music = document.getElementById('bgMusic');
+
+            // Play background music right as user unlocks the card
+            if (music) {
+                music.play().catch(error => {
+                    console.log("Audio playback waiting for final browser interaction check:", error);
+                });
+            }
+
+            card.classList.add('hidden');
+            stage.classList.add('active');
+            createConfetti();
+
+            // Safely unlocks viewport scrolling once the cluster setup completes
+            setTimeout(() => {
+                cylinder.classList.remove('spinning');
+                stage.classList.add('settled');
+                document.body.classList.remove('lock-scroll');
+                
+                // Initialize background color changes on user scroll activity
+                setupScrollTriggers();
+            }, 3500);
+        }
+
+        function setupScrollTriggers() {
+            window.addEventListener('scroll', () => {
+                // If they scroll down past 80px, cross-fade to dark theme
+                if (window.scrollY > 80) {
+                    document.body.classList.add('scrolled-dark');
+                } else {
+                    document.body.classList.remove('scrolled-dark');
+                }
+            });
+        }
+
+        function createConfetti() {
+            const wrapper = document.getElementById('confetti-wrapper');
+            const colors = ['#ff758c', '#ff7eb3', '#ffbe0b', '#fb5607', '#ff006e', '#8338ec', '#3a86ff'];
+            
+            for (let i = 0; i < 70; i++) {
+                const confetti = document.createElement('div');
+                confetti.classList.add('confetti');
+                confetti.style.left = Math.random() * 100 + 'vw';
+                confetti.style.backgroundColor = colors[Math.floor(Math.random() * colors.length)];
+                confetti.style.width = Math.random() * 8 + 5 + 'px';
+                confetti.style.height = confetti.style.width;
+                confetti.style.borderRadius = Math.random() > 0.5 ? '50%' : '0%';
+                confetti.style.animation = `confettiFall ${Math.random() * 3 + 2}s linear forwards`;
+                confetti.style.animationDelay = Math.random() * 0.4 + 's';
+                wrapper.appendChild(confetti);
+            }
+        }
+    </script>
+</body>
+</html>
